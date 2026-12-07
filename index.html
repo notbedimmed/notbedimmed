@@ -54,7 +54,7 @@
   }
   .choice:active { transform: translateY(0); }
 
-  /* 가운데 작고 세로로 쌓이는 버튼 */
+  /* 노트북(PC) 화면: 가운데 버튼 세로 배치 */
   .mid-choices {
     display: flex;
     flex-direction: column;
@@ -119,12 +119,12 @@
   #result p:last-child { border-bottom: none; }
   .rank { display: inline-block; width: 46px; font-weight: 700; color: #8c3b67; }
 
-  /* 모바일에서도 가운데 버튼은 세로로 유지 */
+  /* 스마트폰(모바일) 화면: 가운데 버튼 가로 나란히 배치 */
   @media (max-width: 640px) {
     #battle { flex-direction: column; gap: 10px; }
     .choice { width: 100%; height: 74px; font-size: 18px; }
-    .mid-choices { flex-direction: column; width: 92px; gap: 6px; }
-    .mid-btn { height: 32px; font-size: 12px; }
+    .mid-choices { flex-direction: row; width: 196px; gap: 8px; }
+    .mid-btn { flex: 1; height: 32px; font-size: 12px; }
   }
 </style>
 </head>
