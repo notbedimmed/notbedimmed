@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>랜딩기어</title>
+<link rel="stylesheet" as="style" crossorigin href="https://jsdelivr.net" />
+<style>
+  body { font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif; text-align: center; background-color: #f4f6f8; padding: 40px 20px; margin: 0; }
+  h1 { color: #222; margin-bottom: 10px; font-weight: 700; }
+  #progress { color: #666; font-size: 15px; margin-bottom: 30px; }
+  #battle { display: flex; justify-content: center; align-items: center; gap: 16px; max-width: 600px; margin: 0 auto; }
+  .choice { flex: 1; min-height: 120px; display: flex; align-items: center; justify-content: center; padding: 20px; background: white; border: 2px solid #e1e4e8; border-radius: 14px; cursor: pointer; font-size: 20px; font-weight: 600; color: #333; box-shadow: 0 2px 6px rgba(0,0,0,0.05); transition: all 0.15s; word-break: keep-all; }
+  .choice:hover { border-color: #4a90e2; background: #f0f7ff; transform: translateY(-2px); }
+  #result { max-width: 420px; margin: 0 auto; text-align: left; background: white; padding: 24px 30px; border-radius: 14px; border: 1px solid #e1e4e8; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+  #result h3 { text-align: center; margin-top: 0; color: #222; font-weight: 700; }
+  #result p { font-size: 17px; padding: 8px 0; border-bottom: 1px solid #f0f0f0; margin: 0; }
+  #result p:last-child { border-bottom: none; }
+</style>
+</head>
+<body>
+
+<h1>랜딩기어</h1>
+<p id="progress">진행률: 0%</p>
+
+<div id="battle">
+  <div id="left" class="choice" onclick="choose('left')"></div>
+  <div id="right" class="choice" onclick="choose('right')"></div>
+</div>
+
+<div id="result" style="display:none;"></div>
+
+<script>
+const items = [
+  "레몬",
+  "아포지",
+  "유도로",
+  "헤일메리",
+  "그리움 없이 그리움을 말하다",
+  "계기비행",
+  "3",
+  "무늬눈",
+  "버지니아 울프"
+];
+
+let lists = items.map(item => [item]);
+let nextLists = [];
+let leftList = [], rightList = [], merged = [];
+let totalComparisons = Math.ceil(items.length * Math.log2(items.length));
+let doneComparisons = 0;
+
+function nextPair() {
+  if (leftList.length === 0 && rightList.length === 0) {
+    if (lists.length <= 1) {
+      if (lists.length === 1) nextLists.push(lists[0]);
+      if (nextLists.length <= 1) return showResult(nextLists[0]);
+      lists = nextLists;
+      nextLists = [];
+    }
+    if (lists.length === 1) {
+      nextLists.push(lists.pop());
+      return nextPair();
+    }
+    leftList = lists.shift();
+    rightList = lists.shift();
+    merged = [];
+  }
+  render();
+}
+
+function choose(side) {
+  doneComparisons++;
+  if (side === 'left') merged.push(leftList.shift());
+  else merged.push(rightList.shift());
+
+  if (leftList.length === 0 || rightList.length === 0) {
+    merged = merged.concat(leftList, rightList);
+    leftList = []; rightList = [];
+    nextLists.push(merged);
+  }
+  nextPair();
+}
+
+function render() {
+  const pct = Math.min(99, Math.round((doneComparisons / totalComparisons) * 100));
+  document.getElementById('progress').innerText = `진행률: ${pct}%`;
+  document.getElementById('left').innerText = leftList[0];
+  document.getElementById('right').innerText = rightList[0];
+}
+
+function showResult(sorted) {
+  document.getElementById('progress').innerText = "정렬 완료!";
+  document.getElementById('battle').style.display = "none";
+  const resDiv = document.getElementById('result');
+  resDiv.style.display = "block";
+  resDiv.innerHTML = "<h3>최종 순위</h3>" + sorted.map((name, i) => `<p><b>${i + 1}위</b> &nbsp; ${name}</p>`).join('');
+}
+
+nextPair();
+</script>
+</body>
+</html>
