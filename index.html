@@ -16,7 +16,7 @@
     margin: 0;
     color: #ffffff;
   }
-  .container { max-width: 760px; margin: 0 auto; }
+  .container { max-width: 820px; margin: 0 auto; }
   h1 { font-size: 29px; margin: 0 0 8px; font-weight: 700; letter-spacing: -0.5px; color: #ffffff; }
   .subtitle { color: rgba(255, 255, 255, 0.78); font-size: 14px; margin: 0 0 26px; }
   
@@ -26,15 +26,15 @@
   .bar-bg { width: 100%; height: 8px; background: rgba(255, 255, 255, 0.2); border-radius: 99px; overflow: hidden; }
   .bar-fill { height: 100%; width: 0%; background: #f3c6db; border-radius: 99px; transition: width 0.2s ease; }
 
-  /* 가로로 긴 직사각형 선택 박스 */
-  #battle { display: flex; justify-content: center; align-items: center; gap: 18px; margin: 0 auto 30px; }
+  /* 좌·중·우 선택 영역 */
+  #battle { display: flex; justify-content: center; align-items: center; gap: 14px; margin: 0 auto 30px; }
   .choice {
     flex: 1;
-    height: 86px;
+    height: 92px;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 16px 24px;
+    padding: 16px 22px;
     background: rgba(255, 255, 255, 0.96);
     border: 2px solid transparent;
     border-radius: 14px;
@@ -53,6 +53,34 @@
     box-shadow: 0 10px 24px rgba(25, 8, 20, 0.3);
   }
   .choice:active { transform: translateY(0); }
+
+  /* 가운데 작고 슬림한 무승부(둘 다 좋다 / 모르겠다) 버튼 */
+  .mid-choices {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 84px;
+    flex-shrink: 0;
+  }
+  .mid-btn {
+    height: 32px;
+    padding: 0 6px;
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 8px;
+    color: rgba(255, 255, 255, 0.92);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+    backdrop-filter: blur(4px);
+  }
+  .mid-btn:hover {
+    background: rgba(255, 255, 255, 0.28);
+    border-color: #f3c6db;
+    color: #ffffff;
+  }
 
   /* 하단 보조 버튼 */
   .controls { display: flex; justify-content: center; gap: 10px; margin-bottom: 28px; }
@@ -89,9 +117,12 @@
   #result p:last-child { border-bottom: none; }
   .rank { display: inline-block; width: 46px; font-weight: 700; color: #8c3b67; }
 
-  @media (max-width: 600px) {
-    #battle { flex-direction: column; gap: 12px; }
-    .choice { width: 100%; height: 76px; font-size: 18px; }
+  /* 모바일에서도 아담한 크기로 가로 배치 */
+  @media (max-width: 640px) {
+    #battle { flex-direction: column; gap: 10px; }
+    .choice { width: 100%; height: 74px; font-size: 18px; }
+    .mid-choices { flex-direction: row; width: 190px; gap: 8px; }
+    .mid-btn { flex: 1; height: 32px; font-size: 12px; }
   }
 </style>
 </head>
@@ -108,6 +139,10 @@
 
   <div id="battle">
     <div id="left" class="choice" onclick="choose('left')"></div>
+    <div class="mid-choices">
+      <button class="mid-btn" onclick="choose('tie')">둘 다 좋다</button>
+      <button class="mid-btn" onclick="choose('tie')">모르겠다</button>
+    </div>
     <div id="right" class="choice" onclick="choose('right')"></div>
   </div>
 
@@ -137,7 +172,7 @@ let lists, nextLists, leftList, rightList, merged, doneComparisons, historyStack
 const totalComparisons = Math.ceil(items.length * Math.log2(items.length));
 
 function init() {
-  lists = items.map(item => [item]);
+  lists = items.map(name => [{ name, tie: false }]);
   nextLists = [];
   leftList = [];
   rightList = [];
@@ -170,21 +205,37 @@ function nextPair() {
 
 function choose(side) {
   historyStack.push({
-    lists: lists.map(a => [...a]),
-    nextLists: nextLists.map(a => [...a]),
-    leftList: [...leftList],
-    rightList: [...rightList],
-    merged: [...merged],
+    lists: lists.map(a => a.map(o => ({ ...o }))),
+    nextLists: nextLists.map(a => a.map(o => ({ ...o }))),
+    leftList: leftList.map(o => ({ ...o })),
+    rightList: rightList.map(o => ({ ...o })),
+    merged: merged.map(o => ({ ...o })),
     doneComparisons
   });
 
   doneComparisons++;
-  if (side === 'left') merged.push(leftList.shift());
-  else merged.push(rightList.shift());
+  if (side === 'left') {
+    merged.push(leftList.shift());
+  } else if (side === 'right') {
+    merged.push(rightList.shift());
+  } else if (side === 'tie') {
+    const lItem = leftList.shift();
+    const rItem = rightList.shift();
+    merged.push(lItem);
+    rItem.tie = true;
+    merged.push(rItem);
+    while (leftList.length > 0 && leftList[0].tie) {
+      merged.push(leftList.shift());
+    }
+    while (rightList.length > 0 && rightList[0].tie) {
+      merged.push(rightList.shift());
+    }
+  }
 
   if (leftList.length === 0 || rightList.length === 0) {
     merged = merged.concat(leftList, rightList);
-    leftList = []; rightList = [];
+    leftList = [];
+    rightList = [];
     nextLists.push(merged);
   }
   nextPair();
@@ -212,8 +263,8 @@ function render() {
   const pct = Math.min(99, Math.round((doneComparisons / totalComparisons) * 100));
   document.getElementById('progress').innerText = `진행률: ${pct}%`;
   document.getElementById('bar-fill').style.width = `${pct}%`;
-  document.getElementById('left').innerText = leftList[0];
-  document.getElementById('right').innerText = rightList[0];
+  document.getElementById('left').innerText = leftList[0].name;
+  document.getElementById('right').innerText = rightList[0].name;
   document.getElementById('undo-btn').disabled = historyStack.length === 0;
 }
 
@@ -222,9 +273,19 @@ function showResult(sorted) {
   document.getElementById('bar-fill').style.width = "100%";
   document.getElementById('battle').style.display = "none";
   document.getElementById('undo-btn').disabled = historyStack.length === 0;
+  
   const resDiv = document.getElementById('result');
   resDiv.style.display = "block";
-  resDiv.innerHTML = "<h3>최종 순위</h3>" + sorted.map((name, i) => `<p><span class="rank">${i + 1}위</span> ${name}</p>`).join('');
+  
+  let currentRank = 1;
+  let html = "<h3>최종 순위</h3>";
+  sorted.forEach((item, idx) => {
+    if (idx > 0 && !item.tie) {
+      currentRank = idx + 1;
+    }
+    html += `<p><span class="rank">${currentRank}위</span> ${item.name}</p>`;
+  });
+  resDiv.innerHTML = html;
 }
 
 init();
